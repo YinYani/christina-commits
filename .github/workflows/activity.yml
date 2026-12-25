@@ -1,0 +1,52 @@
+name: Discord activity
+
+# Secrets: DISCORD_BOT_TOKEN, ACTIVITY_GITHUB_TOKEN (optional, private repos)
+# Variables: DISCORD_COMMITS_CHANNEL_ID, DISCORD_COMMITS_TAG_ID (optional), INCLUDE_PRIVATE (optional)
+
+on:
+  schedule:
+    - cron: '7-59/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: discord-activity
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # The branch tip, not the commit of the event: a queued run must see the latest state.
+          ref: main
+      - name: Post new activity
+        timeout-minutes: 8
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ACTIVITY_GITHUB_TOKEN: ${{ secrets.ACTIVITY_GITHUB_TOKEN }}
+          INCLUDE_PRIVATE: ${{ vars.INCLUDE_PRIVATE }}
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_COMMITS_CHANNEL_ID: ${{ vars.DISCORD_COMMITS_CHANNEL_ID }}
+          DISCORD_COMMITS_TAG_ID: ${{ vars.DISCORD_COMMITS_TAG_ID }}
+        run: node activity.mjs
+      - name: Save state
+        # Also after a failure, so that sent posts are not repeated.
+        if: always()
+        run: |
+          [ -f state.json ] || exit 0
+          git add state.json
+          git diff --cached --quiet && exit 0
+          git config user.name 'YinYani'
+          git config user.email '187096657+YinYani@users.noreply.github.com'
+          git commit -q -m 'update state'
+          for attempt in 1 2 3; do
+            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1
