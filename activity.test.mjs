@@ -56,7 +56,7 @@ function world(env = ENV) {
     }
     const [, owner, name, kind, arg] = url.pathname.match(/^\/repos\/([^/]+)\/([^/]+)\/([^/]+)\/?(.*)$/);
     const repo = w.repos.find((r) => r.full_name === `${owner}/${name}`);
-    assert.equal(auth, `Bearer ${SECRETS[repo.private ? 2 : 1]}`);
+    assert.equal(auth, repo.private ? `Bearer ${SECRETS[2]}` : w.env.GITHUB_TOKEN && `Bearer ${SECRETS[1]}`);
     if (w.broken === name) return [500, {}];
     if (kind === 'branches') return paged(Object.entries(repo.heads).map(([n, sha]) => ({ name: n, commit: { sha } })));
     if (kind === 'commits') return paged(history(url.searchParams.get('sha')).map(api));
@@ -217,6 +217,17 @@ test('announces new repos, including empty ones, and their first commits later',
   w.push(empty, 'main', ['first']);
   await w.run();
   assert.deepEqual(w.titles(), ['empty: first']);
+});
+
+test('works without a GitHub token', async () => {
+  const { GITHUB_TOKEN, ...env } = ENV;
+  const { w, repo } = await withBaseline(env);
+  w.push(repo, 'main', ['m']);
+  w.requests = [];
+  assert.equal(await w.run(), true);
+  assert.deepEqual(w.titles(), ['app: m']);
+  // The fake GitHub fails if an Authorization header is sent here.
+  assert.equal(w.requests.filter((path) => !path.startsWith('/api/')).length, 3);
 });
 
 test('skips forks and this repo', async () => {

@@ -36,7 +36,8 @@ function createGitHub({ fetch, token, privateToken }) {
       response = await fetch(`https://api.github.com${path}`, {
         headers: {
           Accept: 'application/vnd.github+json',
-          Authorization: `Bearer ${auth}`,
+          // Public data needs no token, but then the limit is 60 requests per hour.
+          ...(auth ? { Authorization: `Bearer ${auth}` } : {}),
           'User-Agent': 'christina-commits',
           'X-GitHub-Api-Version': '2022-11-28',
         },
@@ -127,7 +128,7 @@ export async function run({ env, state, save, fetch = globalThis.fetch, sleep, l
     log('::notice::Private repos are skipped: ACTIVITY_GITHUB_TOKEN is not set');
   }
 
-  const github = createGitHub({ fetch, token: env.GITHUB_TOKEN, privateToken });
+  const github = createGitHub({ fetch, token: env.GITHUB_TOKEN?.trim(), privateToken });
   let ok = true;
   let stopped = false;
 
