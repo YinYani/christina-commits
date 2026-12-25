@@ -52,6 +52,7 @@ export function buildPost({ title, repo, branch, note, description, commits = []
   const about = clean(description);
   const plus = more ? '+' : '';
   const header = [
+    '@everyone',
     `**Репозиторий:** ${link(escapeMarkdown(repo.full_name), repo.html_url)}`,
     ...(about ? [`**Описание:** ${escapeMarkdown(truncate(about, 300))}`] : []),
     ...(branch ? [`**Ветка:** ${escapeMarkdown(truncate(clean(branch), 100))}`] : []),
@@ -81,7 +82,7 @@ export function buildPost({ title, repo, branch, note, description, commits = []
     name: truncate(clean(title), TITLE_MAX),
     message: {
       content: render(lines),
-      allowed_mentions: { parse: [] },
+      allowed_mentions: { parse: ['everyone'] },
       flags: SUPPRESS_EMBEDS,
     },
     ...(tagId ? { applied_tags: [tagId] } : {}),

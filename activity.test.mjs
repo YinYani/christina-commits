@@ -133,7 +133,8 @@ test('posts new commits once', async () => {
   assert.match(content, /\*\*Коммиты:\*\* 2\n- .*new 2 \(YinYani\)\n- .*new 1/);
   assert.ok(content.includes(`/compare/${old}...${repo.heads.main}`));
   assert.ok(!content.includes('old') && !content.includes('example.com'));
-  assert.deepEqual(allowed_mentions, { parse: [] });
+  assert.deepEqual(allowed_mentions, { parse: ['everyone'] });
+  assert.ok(content.startsWith('@everyone\n'));
   await w.run();
   assert.deepEqual(w.posts, []);
 });
